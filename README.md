@@ -2,25 +2,25 @@
 
 # Easily eXtendable Architecture for Reinforcement Learning
 
-A scalable software framework for reinforcement learning environments and agents/policies used for the Design and Control applications
+A scalable software framework for reinforcement learning that provides scientists and non-ML experts with a readily available, easily modifiable set of RL components.
 
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
-[![Build Status](https://travis-ci.com/exalearn/EXARL.svg?token=nVtzNrBfRo4qpVpEQP21&branch=master)](https://travis-ci.com/exalearn/EXARL)
 [![Documentation Status](https://readthedocs.org/projects/exarl/badge/?version=latest)](https://exarl.readthedocs.io/en/latest/?badge=latest)
 
 [Complete documentation](https://exarl.readthedocs.io/en/latest/index.html) is available.
 
 ## Software Requirement
 
-- Python 3.7
+- Python 3.12 or newer
 - The EXARL framework is built on [OpenAI Gym](https://gym.openai.com)
-- Additional python packages are defined in the setup.py
+- Package dependencies are listed in `setup/setup.py`.
 - This document assumes you are running at the top directory
 
 ## Directory Organization
 
 ```
-├── setup.py                          : Python setup file with requirements files
+├── setup/                            : packaging and requirements files
+│   └── setup.py                      : EXARL package metadata and dependencies
 ├── scripts                           : folder containing RL steering scripts
 ├── config                	          : folder containing configurations
     └── agent_cfg                     : agent configuration folder
@@ -82,10 +82,10 @@ git lfs pull
 ```
 
 - EXARL uses MPI and GPU accelerated versions of TF/PyTorch/Keras when available.
-- Install dependencies for EXARL (Refer GitHub wiki for platform specific build instructions):
+- From the repository root, with your Python 3.12 or newer virtual environment active, install EXARL and its declared dependencies in editable mode. See the GitHub wiki for platform-specific build instructions.
 
 ```
-pip install -e setup/ --user
+python -m pip install -e setup/
 ```
 
 ## Configuration Files
@@ -519,4 +519,4 @@ def my_func(*args, **kwargs):
 
 ## Contacts
 
-If you have any questions or concerns regarding EXARL, please contact Vinay Ramakrishnaiah (vinayr@lanl.gov), Josh Suetterlein (joshua.suetterlein@pnnl.gov) or Jamal Mohd-Yusof (jamal@lanl.gov).
+If you have any questions or concerns regarding EXARL, please contact Thomas Flynn (tflynn@bnl.gov).

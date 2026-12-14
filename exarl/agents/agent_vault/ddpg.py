@@ -115,12 +115,13 @@ class DDPG(erl.ExaAgent):
         self.done_buffer = np.zeros((self.buffer_capacity, 1))
         self.memory = self.state_buffer  # BAD
 
-        # Setup TF configuration to allow memory growth
-        # tf.keras.backend.set_floatx('float64')
-        config = tf.compat.v1.ConfigProto()
-        config.gpu_options.allow_growth = True
-        sess = tf.compat.v1.Session(config=config)
-        tf.compat.v1.keras.backend.set_session(sess)
+        gpus = tf.config.list_physical_devices('GPU')
+        if gpus:
+            try:
+                for gpu in gpus:
+                    tf.config.experimental.set_memory_growth(gpu, True)
+            except RuntimeError as e:
+                logger.error(e)
 
         # Training model only required by the learners
         self.actor_model = None
@@ -235,7 +236,7 @@ class DDPG(erl.ExaAgent):
             model: critic network
         """
         # State as input
-        state_input = layers.Input(shape=self.num_states)
+        state_input = layers.Input(shape=(self.num_states,))
         # first layer takes inputs
         state_out = layers.Dense(self.critic_state_dense[0],
                                  activation=self.critic_state_dense_act)(state_input)
@@ -245,7 +246,7 @@ class DDPG(erl.ExaAgent):
                                      activation=self.critic_state_dense_act)(state_out)
 
         # Action as input
-        action_input = layers.Input(shape=self.num_actions)
+        action_input = layers.Input(shape=(self.num_actions,))
 
         # first layer takes inputs
         action_out = layers.Dense(self.critic_action_dense[0],

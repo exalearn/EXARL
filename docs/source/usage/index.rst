@@ -46,4 +46,4 @@ Contacts
 ========
 
 If you have any questions or concerns regarding EXARL, please contact 
-Vinay Ramakrishnaiah (vinayr@lanl.gov) and/or Malachi Schram (Malachi.Schram@pnnl.gov).
+Thomas Flynn (tflynn@bnl.gov).

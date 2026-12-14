@@ -124,11 +124,6 @@ The ``ExaRL/pytest.ini`` file looks like:
    log_file_format = %(asctime)s %(levelname)s %(message)s
    log_file = ./utests/logs/pytest-utest.log
 
-Integration with Travis CI
---------------------------
-
-The pytest framework for unit testing has been integrated with build test framework provided by Travis CI. Consequently, ExaRL/.travis.yml and ExaRL/setup.py files have been updated to take effect.
-
 Examples
 --------
 

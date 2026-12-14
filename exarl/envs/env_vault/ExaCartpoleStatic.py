@@ -18,6 +18,7 @@
 #                             for the
 #                   UNITED STATES DEPARTMENT OF ENERGY
 #                    under Contract DE-AC05-76RL01830
+import inspect
 import gym
 import time
 import numpy as np
@@ -45,7 +46,11 @@ class ExaCartpoleStatic(gym.Env):
     def __init__(self):
         super().__init__()
         self.env_comm = ExaComm.env_comm
-        self.env = gym.make('CartPole-v0')
+        # Gym 0.25's optional passive checker references NumPy's removed bool8.
+        options = {}
+        if not hasattr(np, 'bool8') and 'disable_env_checker' in inspect.signature(gym.make).parameters:
+            options['disable_env_checker'] = True
+        self.env = gym.make('CartPole-v0', **options)
         self.action_space = self.env.action_space
         self.observation_space = self.env.observation_space
 

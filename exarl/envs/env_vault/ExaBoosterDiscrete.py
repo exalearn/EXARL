@@ -105,10 +105,11 @@ class ExaBooster_v1(gym.Env):
 
         # Load surrogate models
         self.cpus = tf.config.list_physical_devices('CPU')
-        config = tf.compat.v1.ConfigProto()
-        config.gpu_options.allow_growth = True
-        sess = tf.compat.v1.Session(config=config)
-        tf.compat.v1.keras.backend.set_session(sess)
+        set_session = getattr(tf.compat.v1.keras.backend, 'set_session', None)
+        if set_session is not None:
+            config = tf.compat.v1.ConfigProto()
+            config.gpu_options.allow_growth = True
+            set_session(tf.compat.v1.Session(config=config))
 
         # booster_model_file = 'fullbooster_noshift_e250_bs99_nsteps250k_invar5_outvar3_axis1_mmscaler_t0_D10122020-T175237_kfold2__e16_vl0.00038.h5'
         booster_model_file = cd.run_params['model_file']
@@ -221,7 +222,7 @@ class ExaBooster_v1(gym.Env):
             logger.info('Step() descaled VIMIN:{} is out of bounds.'.format(DENORN_BVIMIN))
             done = True
 
-        self.VIMIN = self.scalers[0].transform(DENORN_BVIMIN)
+        self.VIMIN = self.scalers[0].transform(DENORN_BVIMIN)[0, 0]
         logger.debug('Step() updated VIMIN:{}'.format(self.VIMIN))
         self.state[0][0][self.nsamples - 1] = self.VIMIN
 
@@ -234,20 +235,20 @@ class ExaBooster_v1(gym.Env):
         self.state[0, :, 0:-1] = self.state[0, :, 1:]
 
         # Step 4: Update IMINER
-        self.state[0][1][self.nsamples - 1] = self.predicted_state[0, 1:2]
+        self.state[0][1][self.nsamples - 1] = self.predicted_state[0, 1, 0]
 
         # Update data state for rendering
         self.data_state = np.copy(self.X_train[self.batch_id + self.steps].reshape(1, self.nvariables, self.nsamples))
-        data_iminer = self.scalers[1].inverse_transform(self.data_state[0][1][self.nsamples - 1].reshape(1, -1))
+        data_iminer = self.scalers[1].inverse_transform(self.data_state[0][1][self.nsamples - 1].reshape(1, -1)).item()
         data_reward = -abs(data_iminer)
         # data_reward = np.array(1. * math.exp(-5 * abs(np.asscalar(data_iminer))))
 
         # Use data for everything but the B:IMINER prediction
         self.state[0, 2:self.nvariables, :] = self.data_state[0, 2:self.nvariables, :]
 
-        iminer = self.predicted_state[0, 1]
+        iminer = self.predicted_state[0, 1, 0].item()
         logger.debug('norm iminer:{}'.format(iminer))
-        iminer = self.scalers[1].inverse_transform(np.array([iminer]).reshape(1, -1))
+        iminer = self.scalers[1].inverse_transform(np.array([iminer]).reshape(1, -1)).item()
         logger.debug('iminer:{}'.format(iminer))
 
         # Reward
@@ -269,16 +270,16 @@ class ExaBooster_v1(gym.Env):
         if self.steps >= int(self.max_steps):
             done = True
 
-        self.diff += np.asscalar(abs(data_iminer - iminer))
-        self.data_total_reward += np.asscalar(data_reward)
-        self.total_reward += np.asscalar(reward)
-        self.total_iminer  += np.asscalar(abs(iminer))
-        self.data_total_iminer += np.asscalar(abs(data_iminer))
+        self.diff += abs(data_iminer - iminer)
+        self.data_total_reward += data_reward
+        self.total_reward += reward
+        self.total_iminer  += abs(iminer)
+        self.data_total_iminer += abs(data_iminer)
 
         if self.do_render:
             self.render()
 
-        return self.state[0, :, -1:].flatten(), np.asscalar(reward), done, {}
+        return self.state[0, :, -1:].flatten(), reward, done, {}
 
     def reset(self):
         self.episodes += 1

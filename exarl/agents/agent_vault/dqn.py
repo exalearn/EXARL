@@ -269,7 +269,7 @@ class DQN(erl.ExaAgent):
         else:
             np_state = np.array(state).reshape(1, 1, len(state))
             with tf.device(self.device):
-                act_values = self.target_model.predict(np_state)
+                act_values = self.target_model(np_state, training=False).numpy()
             action = np.argmax(act_values[0])
             return action, 1
 
@@ -299,20 +299,23 @@ class DQN(erl.ExaAgent):
         Returns:
             target Q value (array): [description]
         """
-        state, action, reward, next_state, done = exp
-        np_state = np.array(state, dtype=self.dtype_observation).reshape(1, 1, len(state))
-        np_next_state = np.array(next_state, dtype=self.dtype_observation).reshape(1, 1, len(next_state))
-        expectedQ = 0
-        if not done:
-            with tf.device(self.device):
-                expectedQ = self.gamma * np.amax(self.target_model.predict(np_next_state)[0])
-        target = reward + expectedQ
+        return self._batch_targets([exp])[1][0]
+
+    def _batch_targets(self, minibatch):
+        states, actions, rewards, next_states, dones = zip(*minibatch)
+        shape = (len(minibatch), 1, -1)
+        states = np.asarray(states, dtype=self.dtype_observation).reshape(shape)
+        next_states = np.asarray(next_states, dtype=self.dtype_observation).reshape(shape)
         with tf.device(self.device):
-            target_f = self.target_model.predict(np_state)
-        # For handling continuous to discrete actions
-        action_idx = action if self.is_discrete else np.where(self.actions == action)[1]
-        target_f[0][action_idx] = target
-        return target_f[0]
+            targets = self.target_model(states, training=False).numpy()
+            next_values = self.target_model(next_states, training=False).numpy()
+        for i, action in enumerate(actions):
+            index = action if self.is_discrete else np.where(self.actions == action)[1]
+            target = rewards[i]
+            if not dones[i]:
+                target = target + self.gamma * np.max(next_values[i])
+            targets[i, index] = target
+        return states, targets
 
     def has_data(self):
         """Indicates if the buffer has data of size batch_size or more
@@ -342,10 +345,7 @@ class DQN(erl.ExaAgent):
             importance = np.ones(self.batch_size)
         else:
             minibatch, importance, indices = self.replay_buffer.sample(self.batch_size, priority_scale=self.priority_scale)
-            batch_target = list(map(self.calc_target_f, minibatch))
-            batch_states = [np.array(exp[0], dtype=self.dtype_observation).reshape(1, 1, len(exp[0]))[0] for exp in minibatch]
-            batch_states = np.reshape(batch_states, [len(minibatch), 1, len(minibatch[0][0])])
-            batch_target = np.reshape(batch_target, [len(minibatch), self.env.action_space.n])
+            batch_states, batch_target = self._batch_targets(minibatch)
 
         if self.priority_scale > 0:
             yield batch_states, batch_target, indices, importance
@@ -382,6 +382,9 @@ class DQN(erl.ExaAgent):
                 else:
                     if multiLearner:
                         loss = self.training_step(batch)
+                    elif len(batch[0]) <= 32:
+                        # Up to Keras' default batch size, fit performs a single update.
+                        self.model.train_on_batch(batch[0], batch[1])
                     else:
                         self.model.fit(batch[0], batch[1], epochs=1, verbose=0)
             end_time = time.time()
@@ -448,7 +451,7 @@ class DQN(erl.ExaAgent):
             weights (list): model weights
         """
         logger.info("Agent[%s] - set target weight." % str(self.rank))
-        logger.debug("Agent[%s] - set target weight: %s" % (str(self.rank), weights))
+        logger.debug("Agent[%s] - set target weight: %s", self.rank, weights)
         with tf.device(self.device):
             self.target_model.set_weights(weights)
 

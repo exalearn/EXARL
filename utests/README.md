@@ -85,9 +85,6 @@ log_file_date_format = %Y-%m-%d %H:%M:%S
 log_file_format = %(asctime)s %(levelname)s %(message)s
 log_file = ./utests/logs/pytest-utest.log
 ```
-## Integration with Travis CI
-The pytest framework for unit testing has been integrated with build test framework provided by Travis CI. Consequently, ExaRL/.travis.yml and ExaRL/setup.py files have been updated to take effect.
-
 ## Example Runs
 The live status logging for each test case is enabled. This shows whether a test case has PASSED or FAILED.
 * When all test cases are PASSED the console output will look like:
