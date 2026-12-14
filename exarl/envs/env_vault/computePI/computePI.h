@@ -6,7 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-  extern void compute_pi(int, MPI_Comm);
+  extern double compute_pi(int, MPI_Comm);
 #ifdef __cplusplus
 }
 #endif
