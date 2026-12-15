@@ -5,7 +5,7 @@
 A scalable software framework for reinforcement learning that provides scientists and non-ML experts with a readily available, easily modifiable set of RL components.
 
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
-<!-- [![Documentation Status](https://readthedocs.org/projects/exarl/badge/?version=latest)](https://exarl.readthedocs.io/en/latest/?badge=latest) -->
+[![Documentation Status](https://readthedocs.org/projects/exarl/badge/?version=stable)](https://exarl.readthedocs.io/en/stable/?badge=stable)
 
 [Complete documentation](https://exarl.readthedocs.io/en/latest/index.html) is available.
 
