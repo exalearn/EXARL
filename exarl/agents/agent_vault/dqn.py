@@ -328,7 +328,9 @@ class DQN(erl.ExaAgent):
         Yields:
             batch_states (numpy array): training input
             batch_target (numpy array): training labels
+
             With PER:
+
                 indices (numpy array): data indices
                 importance (numpy array): importance weights
         """

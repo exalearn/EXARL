@@ -22,7 +22,7 @@ import time
 import csv
 import numpy as np
 import exarl as erl
-from exarl.utils.introspect import ib
+import exarl.utils.introspect as introspect
 from exarl.utils.profile import *
 from exarl.utils import log
 import exarl.utils.candleDriver as cd
@@ -104,7 +104,7 @@ class ASYNC(erl.ExaWorkflow):
             while episode_done < workflow.nepisodes:
                 # Receive the rank of the worker ready for more work
                 recv_data = agent_comm.recv(None)
-                ib.update("Async_Learner_Get_Data", 1)
+                introspect.ib.update("Async_Learner_Get_Data", 1)
 
                 whofrom = recv_data[0]
                 step = recv_data[1]
@@ -115,14 +115,14 @@ class ASYNC(erl.ExaWorkflow):
                 logger.debug('done:{}'.format(done))
                 # Train
                 train_return = workflow.agent.train(batch)
-                ib.update("Async_Learner_Train", 1)
+                introspect.ib.update("Async_Learner_Train", 1)
                 # if train_return is not None:
                 if self.use_priority_replay and train_return is not None:
                     if train_return[0][0] != -1:
                         indices, loss = train_return
                 # TODO: Double check if this is already in the DQN code
                 workflow.agent.target_train()
-                ib.update("Async_Learner_Target_Train", 1)
+                introspect.ib.update("Async_Learner_Target_Train", 1)
 
                 if policy_type == 0:
                     workflow.agent.epsilon_adj()
@@ -142,7 +142,7 @@ class ASYNC(erl.ExaWorkflow):
                     # Updated episode = latest_episode + 1
                     worker_episodes[whofrom - 1] = latest_episode + 1
                     logger.debug("episode_done:{}".format(episode_done))
-                    ib.update("Async_Learner_Episode", 1)
+                    introspect.ib.update("Async_Learner_Episode", 1)
 
                 # Send target weights
                 logger.debug('rank0_epsilon:{}'.format(epsilon))
@@ -230,7 +230,7 @@ class ASYNC(erl.ExaWorkflow):
                             workflow.agent.set_weights(recv_data[2])
 
                             action, policy_type = workflow.agent.action(current_state)
-                            ib.update("Async_Env_Inference", 1)
+                            introspect.ib.update("Async_Env_Inference", 1)
 
                             if workflow.action_type == "fixed":
                                 action, policy_type = 0, -11
@@ -238,10 +238,10 @@ class ASYNC(erl.ExaWorkflow):
                         # Broadcast episode count to all procs in env_comm
                         action = env_comm.bcast(action, root=0)
 
-                        ib.startTrace("step", 0)
+                        introspect.ib.startTrace("step", 0)
                         next_state, reward, done, _ = workflow.env.step(action)
-                        ib.stopTrace()
-                        ib.update("Async_Env_Step", 1)
+                        introspect.ib.stopTrace()
+                        introspect.ib.update("Async_Env_Step", 1)
 
                         if ExaComm.env_comm.rank == 0:
                             total_reward += reward
@@ -257,7 +257,7 @@ class ASYNC(erl.ExaWorkflow):
                             workflow.agent.remember(current_state, action, reward, next_state, done)
 
                             batch_data = next(workflow.agent.generate_data())
-                            ib.update("Async_Env_Generate_Data", 1)
+                            introspect.ib.update("Async_Env_Generate_Data", 1)
 
                             logger.info(
                                 'Rank[{}] - Generated data: {}'.format(agent_comm.rank, len(batch_data[0])))
@@ -302,7 +302,7 @@ class ASYNC(erl.ExaWorkflow):
                 # Mean of last 40 episodes
                 average_reward = np.mean(episode_reward_list[-40:])
                 print("Episode * {} * Avg Reward is ==> {}".format(episode, average_reward))
-            ib.update("Async_Env_Episode", 1)
+            introspect.ib.update("Async_Env_Episode", 1)
             logger.info("Worker time = {}".format(env_comm.time() - start))
             if ExaComm.is_actor():
                 train_file.close()

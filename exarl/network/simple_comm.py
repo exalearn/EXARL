@@ -1,4 +1,3 @@
-from exarl.utils.introspect import ib
 from exarl.utils.introspect import introspectTrace
 from exarl.base.comm_base import ExaComm
 import os
@@ -22,7 +21,7 @@ class ExaSimple(ExaComm):
 
     Attributes
     ----------
-    MPI : MPI
+    MPI : :mod:`MPI <mpi4py.MPI>`
         MPI class used to access comm, sizes, and rank
 
     comm : MPI.comm

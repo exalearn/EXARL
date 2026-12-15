@@ -819,16 +819,16 @@ def bining_for_calibration(pSigma_cal_ordered_, minL_sigma,
             Array of standard deviations ordered in ascending way.
         minL_sigma : float
             Minimum value of standard deviations included in
-            pSigma_cal_ordered_ array.
+            ``pSigma_cal_ordered_`` array.
         maxL_sigma : numpy array
             Maximum value of standard deviations included in
-            pSigma_cal_ordered_ array.
+            ``pSigma_cal_ordered_`` array.
         Er_vect_cal_orderedSigma_ : numpy array
             Array ob absolute value of errors corresponding with
             the array of ordered standard deviations.
         bins : int
             Number of bins to split the range of standard deviations
-            included in pSigma_cal_ordered_ array.
+            included in ``pSigma_cal_ordered_`` array.
         coverage_percentile : float
             Value to use for estimating coverage when evaluating the percentiles
             of the observed absolute value of errors.
@@ -916,15 +916,20 @@ def computation_of_valid_calibration_interval(error_thresholds, error_thresholds
         the function return.
 
         Current criteria:
+
         - the smoothed errors are inside the error bars AND
           they are almost increasing (a small tolerance is
           allowed, so a small wobbliness in the smoother
           values is permitted).
+
         OR
+
         - both the raw values for the bins (with a small tolerance)
           are increasing, AND the smoothed value is greater than the
           raw value.
+
         OR
+
         - the current smoothed value is greater than the previous AND
           the smoothed values for the next been are inside the error
           bars.

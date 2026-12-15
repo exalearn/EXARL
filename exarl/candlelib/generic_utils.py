@@ -102,7 +102,8 @@ class Progbar(object):
             ------------
             current : int
                 index of current step
-            values : list of tuples (name, value_for_last_step).
+            values : list of tuples
+                (``name``, ``value_for_last_step``).
                 The progress bar will display averages for these values.
             force : boolean
                 force visual progress update

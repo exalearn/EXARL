@@ -19,12 +19,12 @@ for reinforcement learning agents, environments, and workflows used for the Desi
    install
    candle
    run
-   envs
-   agents
-   workflows
+   envs_doc
+   agent_doc
+   /autoapi/exarl/workflows/index
    mpi
-   base
-   utils
+   base_doc
+   /autoapi/exarl/utils/index
    utests
    tutorial
 

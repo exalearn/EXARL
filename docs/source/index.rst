@@ -10,16 +10,7 @@ Welcome to EXARL's documentation!
    :caption: Contents:
    :maxdepth: 2
 
-   usage/requirements
-   usage/directory
-   usage/install
-   usage/candle
-   usage/run
-   usage/envs_doc
-   usage/base_doc
-   usage/agent_doc
-   usage/tutorial
-   usage/utests
+   usage/index
 
 
 Indices and tables
