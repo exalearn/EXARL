@@ -186,8 +186,8 @@ class ExaMPIBuffUnchecked(ExaData):
 
     **Intializer**
 
-    Parameters
-    ----------
+    **Parameters**
+
     comm : MPI Comm
         Communicator for all ranks involved
     data : list
@@ -322,12 +322,13 @@ class ExaMPIBuffChecked(ExaData):
     buff : bytearray
         internal buffer used for RMA ops
 
-    Methods
-    -------
-    pop(value, rank, count)
+
+    **Methods**
+
+    :meth:`pop(value, rank, count) <pop>`
         Returns value stored in buffer at rank
 
-    push(self, data, rank)
+    :meth:`push(self, data, rank) <push>`
         Pushes data to buffer at rank
 
     """

@@ -1,5 +1,4 @@
-#include <stdio.h>
-#include <mpi.h>
+#include "computePI.h"
 
 double compute_pi(int N, MPI_Comm new_comm)
 {

@@ -2,90 +2,70 @@
 
 # Easily eXtendable Architecture for Reinforcement Learning
 
-A scalable software framework for reinforcement learning environments and agents/policies used for the Design and Control applications
+A scalable software framework for reinforcement learning that provides scientists and non-ML experts with a readily available, easily modifiable set of RL components.
 
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
-[![Build Status](https://travis-ci.com/exalearn/EXARL.svg?token=nVtzNrBfRo4qpVpEQP21&branch=master)](https://travis-ci.com/exalearn/EXARL)
-[![Documentation Status](https://readthedocs.org/projects/exarl/badge/?version=latest)](https://exarl.readthedocs.io/en/latest/?badge=latest)
+<!-- [![Documentation Status](https://readthedocs.org/projects/exarl/badge/?version=latest)](https://exarl.readthedocs.io/en/latest/?badge=latest) -->
 
 [Complete documentation](https://exarl.readthedocs.io/en/latest/index.html) is available.
 
+## What's New -- v0.2.0 (12/15/2026)
+ - **Raised dependency versions** to target Python 3.12+ and newer versions of TensorFlow/Keras.
+ - **Application examples** have been streamlined and placed in in `examples/`
+ - **Minor bug fixes** across DQN, profiling, installation scripts and docs.
+ 
 ## Software Requirement
 
-- Python 3.7
+- Python 3.12 or newer
 - The EXARL framework is built on [OpenAI Gym](https://gym.openai.com)
-- Additional python packages are defined in the setup.py
+- Package dependencies are listed in `setup/setup.py`.
 - This document assumes you are running at the top directory
 
 ## Directory Organization
 
 ```
-├── setup.py                          : Python setup file with requirements files
-├── scripts                           : folder containing RL steering scripts
-├── config                	          : folder containing configurations
-    └── agent_cfg                     : agent configuration folder
-    └── model_cfg                     : model configuration folder
-    └── env_cfg                       : env configuration folder
-    └── workflow_cfg                  : workflow configuration folder
-    └── learner_cfg.json              : learner configuration
-├── exarl                	          : folder with EXARL code
-    └── __init__.py                   : make base classes visible
-    ├── base         	              : folder containing EXARL base classes
-        └── __init__.py               : make base classes visible
-        └── agent_base.py             : buffer dataset base class
-        └── comm_base.py              : communicator base class
-        └── data_exchange.py          : data exchange base class
-        └── dataset_base.py           : agent base class
-        └── env_base.py               : environment base class
-        └── workflow_base.py          : workflow base class
-        └── learner_base.py           : learner base class
-    ├── driver                        : folder containing RL MPI steering scripts
-        └── driver.py                 : Run scipt
-    ├── candlelib                     : folder containing library for CANDLE functionality
-    ├── agents         	              : folder containing EXARL agents and registration scripts
-        └── __init__.py               : agent registry
-        └── registration.py           : script to handle registration
-        ├── agent_vault               : folder containing agents
-            └── __init__.py           : script to make agents visible
-            └── <RLagent>.py          : RL agents (such as DQN, DDPG, etc.)
-    ├── envs         	              : folder containing EXARL environments
-        └── __init__.py               : environment registry
-        ├── env_vault                 : folder containing environments
-        └── __init__.py               : script to make environments visible
-            └── <RLenv>.py            : RL environments (physics simulations, interfaces to experiments, etc.)
-    ├── workflows      	              : folder containing EXARL workflows and registration scripts
-        └── __init__.py               : workflow registry
-        └── registration.py           : script to handle registration
-        ├── workflow_vault            : folder containing workflows
-            └── __init__.py           : script to make workflows visible
-            └── <RLworkflow>.py       : RL workflows (such as SEED, IMPALA, etc.)
-    ├── utils                         : folder containing utilities
-        └── __init__.py               : make classes and functions visible
-        └── candleDriver.py           : Supporting CANDLE script
-        └── analyze_reward.py         : script for plotting results
-        └── log.py                    : central place to set logging levels
-        └── profile.py                : provides function decorators for profiling, timing, and debugging
+├── setup/setup.py              Package metadata and dependencies
+├── scripts/                    Scripts for launching runs
+└── exarl/
+    ├── __init__.py             Public base classes and ExaLearner
+    ├── config/                 learner_cfg.json and component configuration
+    │   ├── agent_cfg/
+    │   ├── model_cfg/
+    │   ├── env_cfg/
+    │   └── workflow_cfg/
+    ├── base/                   Agent, communicator, environment and workflow interfaces
+    │   ├── agent_base.py       ExaAgent
+    │   ├── comm_base.py        ExaComm
+    │   ├── data_exchange.py    Data exchange interface
+    │   ├── dataset_base.py     BufferDataset
+    │   ├── env_base.py         ExaEnv
+    │   ├── learner_base.py     ExaLearner
+    │   └── workflow_base.py    ExaWorkflow
+    ├── driver/__main__.py      Training entry point
+    ├── candlelib/              CANDLE utilities
+    ├── agents/agent_vault/     Agent implementations, including DQN and DDPG
+    ├── envs/env_vault/         Gym environments
+    ├── workflows/workflow_vault/   Synchronous, asynchronous, RMA and random workflows
+    └── utils/                  Configuration, logging, profiling and reward analysis
 ```
 
 ## Installing
 
 - Clone the repository
-- Note: This repository uses git large file system (lfs) for storing data. Make sure your git version supports lfs before cloning the repository.
+- Note: This repository uses git large file system (lfs) for storing data. Install Git LFS before cloning the repository.
 
 ```
+git lfs install
 git clone --recursive https://github.com/exalearn/EXARL.git
 cd EXARL
-# Required for older versions of git
-git lfs install # install git lfs if you haven't
-git lfs fetch
 git lfs pull
 ```
 
 - EXARL uses MPI and GPU accelerated versions of TF/PyTorch/Keras when available.
-- Install dependencies for EXARL (Refer GitHub wiki for platform specific build instructions):
+- From the repository root, with your Python 3.12 or newer virtual environment active, install EXARL and its declared dependencies in editable mode. See the GitHub wiki for platform-specific build instructions.
 
 ```
-pip install -e setup/ --user
+python -m pip install -e setup/
 ```
 
 ## Configuration Files
@@ -99,51 +79,59 @@ following directories:
 
 If you would like to run EXARL from outside the source directory, you may
 install the config files with exarl or copy them into EXARL's config directory
-in your home directory like so:
+in your home directory. Run these commands from the repository root:
 
 ```console
 $ mkdir -p ~/.exarl/config
-$ cd EXARL
-$ cp config/* ~/.exarl/config
+$ cp -R exarl/config/. ~/.exarl/config/
 ```
 
 ## [CANDLE](https://github.com/ECP-CANDLE/Candle) functionality is built into EXARL
 
 - Add/modify the learner parameters in `EXARL/exarl/config/learner_cfg.json`\
-  E.g.:-
+  Example
 
-```
+```json
 {
     "agent": "DQN-v0",
-    "env": "ExaLearnCartpole-v1",
+    "env": "ExaCartPoleStatic-v0",
     "workflow": "async",
-    "n_episodes": 1,
+    "n_episodes": 50,
     "n_steps": 10,
-    "output_dir": "./exa_results_dir"
+    "output_dir": "./results_dir/",
+    "process_per_env": 1,
+    "model_type": "LSTM",
+    "action_type": "variable",
+    "log_level": [3, 3],
+    "profile": "none"
 }
 ```
 
 - Add/modify the agent parameters in `EXARL/exarl/config/agent_cfg/<AgentName>.json`\
-  E.g.:-
+  Example
 
-```
+```json
 {
     "gamma": 0.75,
-    "epsilon": 1.0,
-    "epsilon_min" : 0.01,
-    "epsilon_decay" : 0.999,
-    "learning_rate" : 0.001,
-    "batch_size" : 5,
-    "tau" : 0.5
+    "epsilon": 0.9,
+    "epsilon_min": 0.01,
+    "epsilon_decay": 0.999,
+    "learning_rate": 0.001,
+    "batch_size": 5,
+    "tau": 0.5,
+    "nactions": 10,
+    "priority_scale": 0.0,
+    "mem_length": 1000,
+    "xla": "True"
 }
 ```
 
-Currently, DQN agent takes either MLP or LSTM as model_type.
+DQN supports `MLP` and `LSTM` as its `model_type`.
 
 - Add/modify the model parameters in `EXARL/exarl/config/model_cfg/<ModelName>.json`\
-  E.g.:-
+  MLP example
 
-```
+```json
 {
     "dense" : [64, 128],
     "activation" : "relu",
@@ -154,82 +142,55 @@ Currently, DQN agent takes either MLP or LSTM as model_type.
 ```
 
 - Add/modify the environment parameters in `EXARL/exarl/config/env_cfg/<EnvName>.json`\
-  E.g.:-
+  Example for `ExaWaterClusterDiscrete-v0`:
 
-```
+```json
 {
-        "worker_app": "./exarl/envs/env_vault/cpi.py"
+    "env_input_name": "W12_geoms_highestE.xyz",
+    "env_schnet_model_name" : "best_model"
 }
 ```
 
 - Add/modify the workflow parameters in `EXARL/exarl/config/workflow_cfg/<WorkflowName>.json`\
-  E.g.:-
+  Example
 
-```
+```json
 {
-        "process_per_env": "1"
+    "learner_procs": 1,
+    "process_per_env": 1
 }
 ```
 
-- Please note the agent, model, environment, and workflow configuration file (json file) name must match the agent, model, environment, and workflow ID specified in `EXARL/exarl/config/learner_cfg.json`. \
-  E.g.:- `EXARL/exarl/config/agent_cfg/DQN-v0.json`, `EXARL/exarl/config/model_cfg/MLP.json`, `EXARL/exarl/config/env_cfg/ExaCartPole-v1.json`, and `EXARL/exarl/config/workflow_cfg/async.json`
+For each component, CANDLE looks for an appropriately named JSON file. For example, the learner configuration above selects `agent_cfg/DQN-v0.json`, `model_cfg/LSTM.json`, `env_cfg/ExaCartPoleStatic-v0.json`, and `workflow_cfg/async.json` under `exarl/config/`. If a file is missing, CANDLE loads the corresponding `default_*_cfg.json`.
 
 ## Running EXARL using MPI
 
-- Existing environment can be paired with an available agent
-- The following script is provided for convenience: `EXARL/exarl/driver/__main__.py`
+The bundled driver is `exarl/driver/__main__.py`. From the repo root, launch it with MPI and give CANDLE parameters on the command line. This example runs CartPole with one learner and one actor:
 
+```bash
+mpiexec -np 2 python exarl/driver --env ExaCartPoleStatic-v0 --agent DQN-v0 --workflow async --model_type MLP
 ```
-from mpi4py import MPI
-import utils.analyze_reward as ar
+
+The following example demonstrates how to write a custom driver. It runs training, reports the longest elapsed time across ranks, and saves the reward plot:
+
+```python
 import time
+import numpy as np
 import exarl as erl
-import mpi4py.rc
-mpi4py.rc.threads = False
-mpi4py.rc.recv_mprobe = False
+from exarl.utils import analyze_reward
 
-# MPI communicator
-comm = MPI.COMM_WORLD
-rank = comm.Get_rank()
-size = comm.Get_size()
-
-# Get run parameters using CANDLE
-# run_params = initialize_parameters()
-
-# Create learner object and run
-exa_learner = erl.ExaLearner(comm)
-
-# Run the learner, measure time
-start = time.time()
-exa_learner.run()
-elapse = time.time() - start
-
-# Compute and print average time
-max_elapse = comm.reduce(elapse, op=MPI.MAX, root=0)
-elapse = comm.reduce(elapse, op=MPI.SUM, root=0)
-
-if rank == 0:
-    print("Average elapsed time = ", elapse / size)
-    print("Maximum elapsed time = ", max_elapse)
-    # Save rewards vs. episodes plot
-    ar.save_reward_plot()
+learner = erl.ExaLearner()
+comm = erl.ExaComm.global_comm
+start = time.perf_counter()
+learner.run()
+elapsed = np.float64(time.perf_counter() - start)
+longest = comm.reduce(elapsed, max, 0)
+if comm.rank == 0:
+    print("Maximum elapsed time =", longest)
+    analyze_reward.save_reward_plot()
 ```
 
-- Write your own script or modify the above as needed
-- Run the following command:
-
-```
-mpiexec -np <num_parent_processes> python exarl/driver/__main__.py --<run_params> <param_value>
-```
-
-- If running a multi-process environment or agent, the communicators are available in `exarl/mpi_settings.py`.
-  E.g.:-
-
-```
-import exarl.mpi_settings as mpi_settings
-self.env_comm = mpi_settings.env_comm
-self.agent_comm = mpi_settings.agent_comm
-```
+Inside an environment or agent, use `erl.ExaComm.env_comm` or `erl.ExaComm.agent_comm` for the corresponding group.
 
 ### Using parameters set in CANDLE configuration/get parameters from terminal
 
@@ -244,21 +205,20 @@ cd.run_params # dictionary containing all parameters
   E.g.-
 
 ```
-self.search_method =  cd.run_params['search_method']
-self.gamma =  cd.run_params['gamma']
-
+gamma = cd.run_params['gamma']  # DQN discount factor
 ```
 
 ## Creating custom environments
 
 - EXARL uses OpenAI gym environments
-- The ExaEnv class in `EXARL/exarl/env_base.py` inherits from OpenAI GYM Wrapper class for including added functionality.
+- The ExaEnv class in `EXARL/exarl/base/env_base.py` inherits from OpenAI GYM Wrapper class for including added functionality.
 - Environments inherit from gym.Env
 
 ```
-Example:-
-    class envName(gym.Env):
-        ...
+import gym
+
+class FooEnv(gym.Env):
+    ...
 ```
 
 - Register the environment in `EXARL/exarl/envs/__init__.py`
@@ -268,23 +228,24 @@ from gym.envs.registration import register
 
 register(
     id='fooEnv-v0',
-    entry_point='envs.env_vault:FooEnv',
+    entry_point='exarl.envs.env_vault:FooEnv',
 )
 ```
 
-- The id variable will be passed to exarl.make() to call the environment
-- The file `EXARL/exarl/env/env_vault/__init__.py` should include
+- Set `env` to `fooEnv-v0` in the learner configuration. The learner creates the environment with `gym.make()` and wraps it with `ExaEnv`.
+- The file `EXARL/exarl/envs/env_vault/__init__.py` should include
 
 ```
 from exarl.envs.env_vault.foo_env import FooEnv
 ```
 
-where EXARL/exarl/envs/env_vault/foo_env.py is the file containing your envirnoment
+where EXARL/exarl/envs/env_vault/foo_env.py is the file containing your environment
 
 ### Using environment written in a lower level language
 
-- The following example illustrates using the C function of computing the value of PI in EXARL \
-  computePI.h:
+The example below computes pi using MPI. Its C implementation and Python wrapper both use a `double` return value. The C implementation includes the header so the compiler checks that its declaration and definition agree.
+
+`computePI.h`
 
 ```
 #define MPICH_SKIP_MPICXX 1
@@ -295,7 +256,7 @@ where EXARL/exarl/envs/env_vault/foo_env.py is the file containing your envirnom
 #ifdef __cplusplus
 extern "C" {
 #endif
-  extern void compute_pi(int, MPI_Comm);
+  extern double compute_pi(int, MPI_Comm);
 #ifdef __cplusplus
 }
 #endif
@@ -304,8 +265,7 @@ extern "C" {
 computePI.c:
 
 ```
-#include <stdio.h>
-#include <mpi.h>
+#include "computePI.h"
 
 double compute_pi(int N, MPI_Comm new_comm)
 {
@@ -352,13 +312,11 @@ def compute_pi(N, comm):
     return myPI
 ```
 
-- In your environment code, just import the function and use it regularly \
+- Place this test beside the wrapper and shared library shown above \
   test_computePI.py:
 
 ```
 from mpi4py import MPI
-import numpy as np
-import pdb
 import computePI as cp
 
 def main():
@@ -394,30 +352,19 @@ if __name__ == '__main__':
 - Agents inherit from exarl.ExaAgent
 
 ```
-Example:-
-    import exarl
-    class agentName(exarl.ExaAgent):
-          def __init__(self, env, is_learner):
-              ...
+import exarl
+
+class FooAgent(exarl.ExaAgent):
+    def __init__(self, env, is_learner):
+        ...
 ```
 
-- Agents must include the following functions:
-
-```
-get_weights()   # get target model weights
-set_weights()   # set target model weights
-train()         # train the agent
-update()        # update target model
-action()        # Next action based on current state
-load()          # load weights from memory
-save()          # save weights to memory
-monitor()       # monitor progress of learning
-```
+`ExaAgent` declares seven abstract methods: `get_weights`, `set_weights`, `train`, `action`, `load`, `save`, and `has_data`. Implement them with the arguments used by your workflow. Workflows can also require additional methods. For example, the synchronous training loop calls `remember`, `generate_data`, and `target_train`. See `exarl/agents/agent_vault/dqn.py` for a working implementation.
 
 - Register the agent in `EXARL/exarl/agents/__init__.py`
 
 ```
-from exarl.agents.registration import register, make
+from exarl.agents.registration import register
 
 register(
     id='fooAgent-v0',
@@ -425,14 +372,14 @@ register(
 )
 ```
 
-- The id variable will be passed to exarl.make() to call the agent
+- Set `agent` to `fooAgent-v0` in the learner configuration. The learner calls `exarl.agents.make()` with the environment and learner role.
 - The file `EXARL/exarl/agents/agent_vault/__init__.py` should include
 
 ```
 from exarl.agents.agent_vault.foo_agent import FooAgent
 ```
 
-where EXARL/agents/agent_vault/foo_agent.py is the file containing your agent
+where EXARL/exarl/agents/agent_vault/foo_agent.py is the file containing your agent
 
 ## Creating custom workflows
 
@@ -440,21 +387,17 @@ where EXARL/agents/agent_vault/foo_agent.py is the file containing your agent
 - Workflows inherit from exarl.ExaWorkflow
 
 ```
-Example:-
-    class workflowName(exarl.ExaWorkflow):
+import exarl
+
+class FooWorkflow(exarl.ExaWorkflow):
+    def run(self, learner):
         ...
-```
-
-- Workflows must include the following functions:
-
-```
-run()   # run the workflow
 ```
 
 - Register the workflow in `EXARL/exarl/workflows/__init__.py`
 
 ```
-from exarl.agents.registration import register, make
+from exarl.workflows.registration import register
 
 register(
     id='fooWorkflow-v0',
@@ -462,19 +405,19 @@ register(
 )
 ```
 
-- The id variable will be passed to exarl.make() to call the agent
+- Set `workflow` to `fooWorkflow-v0` in the learner configuration. The learner creates it with `exarl.workflows.make()`.
 - The file `EXARL/exarl/workflows/workflow_vault/__init__.py` should include
 
 ```
 from exarl.workflows.workflow_vault.foo_workflow import FooWorkflow
 ```
 
-where EXARL/workflows/workflow_vault/foo_workflow.py is the file containing your workflow
+where EXARL/exarl/workflows/workflow_vault/foo_workflow.py is the file containing your workflow
 
 ## Base classes
 
-- Base classes are provided for agents, environments, workflows, and learner in the directory `EXARL/exarl/`
-- Users can inherit from the correspoding agent, environment, and workflow base classes
+- Base classes are provided for agents, environments, workflows, and learner in the directory `EXARL/exarl/base/`
+- Users can inherit from the corresponding agent, environment, and workflow base classes
 
 ## Debugging, Timing, and Profiling
 
@@ -502,7 +445,7 @@ def my_func(*args, **kwargs):
     ...
 ```
 
-- Profiling results are written to: `results_dir + '/Profile/<line/memory>_profile.txt`.
+- Profiling writes `Profile/line_profile.txt` or `Profile/mem_profile.txt` under the configured output directory.
 
 ## Cite this software
 
@@ -519,4 +462,4 @@ def my_func(*args, **kwargs):
 
 ## Contacts
 
-If you have any questions or concerns regarding EXARL, please contact Vinay Ramakrishnaiah (vinayr@lanl.gov), Josh Suetterlein (joshua.suetterlein@pnnl.gov) or Jamal Mohd-Yusof (jamal@lanl.gov).
+If you have any questions or concerns regarding EXARL, please contact Thomas Flynn (tflynn@bnl.gov).

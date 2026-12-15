@@ -15,4 +15,4 @@ Install dependencies for ExaRL:
 .. code-block:: bash
 
     $ cd ExaRL
-    $ pip install -e . --user
+    $ python -m pip install -e setup/

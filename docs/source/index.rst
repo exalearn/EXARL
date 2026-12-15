@@ -10,16 +10,7 @@ Welcome to EXARL's documentation!
    :caption: Contents:
    :maxdepth: 2
 
-   usage/requirements
-   usage/directory
-   usage/install
-   usage/candle
-   usage/run
-   usage/envs_doc
-   usage/base_doc
-   usage/agent_doc
-   usage/tutorial
-   usage/utests
+   usage/index
 
 
 Indices and tables
@@ -27,4 +18,4 @@ Indices and tables
 
 
 If you have any questions or concerns regarding EXARL, please contact 
-Vinay Ramakrishnaiah (vinayr@lanl.gov), Josh Suetterlein (joshua.suetterlein@pnnl.gov) or Jamal Mohd-Yusof (jamal@lanl.gov).
+Thomas Flynn (tflynn@bnl.gov).

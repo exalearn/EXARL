@@ -18,7 +18,9 @@
 #                             for the
 #                   UNITED STATES DEPARTMENT OF ENERGY
 #                    under Contract DE-AC05-76RL01830
+from functools import cached_property
 from gym import spaces
+from exarl.utils import candleDriver as cd
 import numpy as np
 import pandas as pd
 import os
@@ -41,7 +43,7 @@ class ExaCOVID(gym.Env):
 
         """
         # self.cfg_data = super.get_config()
-        self.results_dir = ''
+        self.results_dir = cd.lookup_params('output_dir', '')
 
         ''' Initial key variable setup '''
         self.episodes = 0
@@ -62,7 +64,6 @@ class ExaCOVID(gym.Env):
 
         ''' Define the initial model parameters and distributions '''
         self.state = "Illinois"
-        self.data = nyt(self.state)
         self.total_population = get_population(self.state)
         # print('self.total_population:{}'.format(self.total_population))
         self.age_distribution = get_age_distribution()
@@ -117,6 +118,11 @@ class ExaCOVID(gym.Env):
         # Increase, Decrease, Don't change
         self.action_factors = [0, 0.01, 0.05, 0.1, -0.01, -0.05, -0.1]
         self.action_space = spaces.Discrete(7)
+
+    @cached_property
+    def data(self):
+        """Historical observations, fetched only when requested for analysis."""
+        return nyt(self.state)
 
     def step(self, action):
         # print('step()')
@@ -223,7 +229,7 @@ class ExaCOVID(gym.Env):
         fig, ax = plt.subplots(2, figsize=(18, 12))
 
         ''' Migigation strategy '''
-        filename  = self.results_dir + 'covid_render_episode{}'.format(self.episodes)
+        filename  = os.path.join(self.results_dir, 'covid_render_episode{}'.format(self.episodes))
         _t = np.linspace(self.t0, self.tf, 1000)
         ax[0].plot(_t, self.mitigation(_t))
 
@@ -257,6 +263,7 @@ class ExaCOVID(gym.Env):
         ax[1].set_xlabel('time')
         ax[1].set_ylabel('count (persons)')
 
-        plt.savefig(filename)
+        fig.savefig(filename)
+        plt.close(fig)
 
         return 0

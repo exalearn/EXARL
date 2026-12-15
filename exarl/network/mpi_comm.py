@@ -18,7 +18,7 @@ class ExaMPI(ExaComm):
 
     Attributes
     ----------
-    mpi : MPI
+    mpi : :mod:`MPI <mpi4py.MPI>`
         MPI class used to access comm, sizes, and rank
 
     comm : MPI.comm

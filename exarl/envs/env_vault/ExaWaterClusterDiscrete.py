@@ -33,12 +33,12 @@ from ase import Atom, Atoms
 
 import os
 import math
+import pickle
 import torch
 import itertools
 
 # schnet dependencies
-from schnetpack import AtomsData
-from schnetpack import AtomsLoader
+from schnetpack import AtomsLoader, Properties
 from schnetpack.environment import SimpleEnvironmentProvider
 
 # python implementation of TTM
@@ -60,9 +60,10 @@ class SciPyOptimizer(Optimizer):
     def __init__(self, atoms, logfile='-', trajectory=None,
                  callback_always=False, alpha=70.0, master=None,
                  force_consistent=None):
-        restart = None
-        Optimizer.__init__(self, atoms, restart, logfile, trajectory,
-                           master, force_consistent=force_consistent)
+        options = {}
+        if hasattr(Optimizer, 'set_force_consistent'):
+            options['force_consistent'] = force_consistent
+        super().__init__(atoms, restart=None, logfile=logfile, trajectory=trajectory, master=master, **options)
         self.force_calls = 0
         self.callback_always = callback_always
         self.H0 = alpha
@@ -75,7 +76,7 @@ class SciPyOptimizer(Optimizer):
     def f(self, x):
         self.atoms.set_positions(x.reshape(-1, 3))
         self.TTM_calc()
-        return (self.energy / self.H0, self.gradients)
+        return self.energy / self.H0
 
     def fprime(self, x):
         self.atoms.set_positions(x.reshape(-1, 3))
@@ -96,7 +97,7 @@ class SciPyOptimizer(Optimizer):
         self.nsteps += 1
 
     def run(self, fmax=0.05, steps=100000000):
-        if self.force_consistent is None:
+        if hasattr(self, 'set_force_consistent') and self.force_consistent is None:
             self.set_force_consistent()
         self.fmax = fmax
         # self.callback(None)
@@ -148,6 +149,20 @@ class SciPyFminLBFGSB(SciPyOptimizer):
     def call_fmin(self, fmax, steps):
         output = opt.minimize(self.f, self.x0(), method='L-BFGS-B', jac=self.TTM_grad, options={'maxiter': 1000, 'ftol': 1e-8, 'gtol': 1e-8})
 
+# Older SchNetPack checkpoints refer to output modules by their former path.
+class _SchNetPickle:
+    load = staticmethod(pickle.load)
+
+    class Unpickler(pickle.Unpickler):
+        def find_class(self, module, name):
+            try:
+                return super().find_class(module, name)
+            except ModuleNotFoundError as error:
+                if module != 'schnetpack.output_modules' or error.name != module:
+                    raise
+                return super().find_class('schnetpack.atomistic.output_modules', name)
+
+
 # SchNet
 def load_data(atoms, idx=0):
     at = atoms
@@ -156,13 +171,18 @@ def load_data(atoms, idx=0):
     atom_positions -= at.get_center_of_mass()
     environment_provider = SimpleEnvironmentProvider()
     nbh_idx, offsets = environment_provider.get_environment(at)
-    new_dataset['_atomic_numbers'] = torch.LongTensor(at.numbers.astype(np.int))
+    new_dataset['_atomic_numbers'] = torch.LongTensor(at.numbers.astype(int))
     new_dataset['_positions'] = torch.FloatTensor(atom_positions)
     new_dataset['_cell'] = torch.FloatTensor(at.cell)  # .astype(np.float32))
-    new_dataset['_neighbors'] = torch.LongTensor(nbh_idx.astype(np.int))
+    new_dataset['_neighbors'] = torch.LongTensor(nbh_idx.astype(int))
     new_dataset['_cell_offset'] = torch.FloatTensor(offsets.astype(np.float32))
-    new_dataset['_idx'] = torch.LongTensor(np.array([idx], dtype=np.int))
-    return AtomsLoader([new_dataset], batch_size=1)
+    new_dataset['_idx'] = torch.LongTensor(np.array([idx], dtype=int))
+    # A single structure needs a batch dimension and masks, but no padding.
+    neighbors = new_dataset[Properties.neighbors]
+    new_dataset[Properties.neighbor_mask] = (neighbors >= 0).float()
+    new_dataset[Properties.neighbors] = neighbors.clamp_min(0)
+    new_dataset[Properties.atom_mask] = (new_dataset[Properties.Z] > 0).float()
+    return AtomsLoader([new_dataset], batch_size=1, collate_fn=None)
 
 def get_activation(name, activation={}):
     def hook(model, input, output):
@@ -170,13 +190,12 @@ def get_activation(name, activation={}):
     return hook
 
 def get_state_embedding(model, structure):
-    data_loader = load_data(structure, idx=0)
+    batch = next(iter(load_data(structure, idx=0)))
     activation = {}
     logger.debug('torch.no_grad()')
     with torch.no_grad():
-        for batch in data_loader:
-            model.module.output_modules[0].standardize.register_forward_hook(get_activation('standardize', activation))
-            output = model(batch)
+        with model.module.output_modules[0].standardize.register_forward_hook(get_activation('standardize', activation)):
+            model(batch)
         state_embedding = activation['standardize'].cpu().detach().numpy()
 
     state_embedding = state_embedding.flatten()
@@ -272,7 +291,12 @@ class ExaWaterClusterDiscrete(gym.Env):
         # Schnet encodering model
         self.schnet_model_name = cd.run_params['env_schnet_model_name']
         self.schnet_model_pfn = os.path.join(self.env_input_dir, self.schnet_model_name)
-        model = torch.load(self.schnet_model_pfn, map_location='cpu')
+        model = torch.load(self.schnet_model_pfn, map_location='cpu', pickle_module=_SchNetPickle)
+        if not hasattr(model.module, 'requires_stress'):
+            model.module.requires_stress = False
+        for output in model.module.output_modules:
+            if not hasattr(output, 'stress'):
+                output.stress = None
         self.schnet_model = torch.nn.DataParallel(model.module)
 
         # Read initial XYZ file

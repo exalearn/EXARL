@@ -3,12 +3,12 @@ Running EXARL using MPI
 
 Existing environment can be paired with an available agent.
 
-The following script is provided for convenience: ``ExaRL/exarl/driver/driver.py``
+The following script is provided for convenience: ``exarl/driver/__main__.py``
 
 .. code-block:: python
 
     from mpi4py import MPI
-    import utils.analyze_reward as ar
+    import exarl.utils.analyze_reward as ar
     import time
     import exarl as erl
     import mpi4py.rc
@@ -47,14 +47,14 @@ Run the following command:
 
 .. code-block:: bash
 
-    mpiexec -np <num_parent_processes> python exarl/driver --<run_params> <param_value>
+    mpiexec -np <num_parent_processes> python -m exarl.driver --<run_params> <param_value>
 
-If running a multi-process environment or agent, the communicators are available in ``exarl/mpi_settings.py``. 
+If running a multi-process environment or agent, the communicators are available in ``exarl/base/comm_base.py``.
 
 E.g.:-
 
 .. code-block:: python
 
-    import exarl.mpi_settings as mpi_settings
-    self.env_comm = mpi_settings.env_comm
-    self.agent_comm = mpi_settings.agent_comm
+    from exarl.base.comm_base import ExaComm
+    self.env_comm = ExaComm.env_comm
+    self.agent_comm = ExaComm.agent_comm
