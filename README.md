@@ -9,7 +9,7 @@ A scalable software framework for reinforcement learning that provides scientist
 
 [Complete documentation](https://exarl.readthedocs.io/en/latest/index.html) is available.
 
-## What's New (v0.2.0)
+## What's New -- v0.2.0 (12/15/2026)
  - **Raised dependency versions** to target Python 3.12+ and newer versions of TensorFlow/Keras.
  - **Application examples** have been streamlined and placed in in `examples/`
  - **Minor bug fixes** across DQN, profiling, installation scripts and docs.
