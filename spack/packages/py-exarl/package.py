@@ -18,6 +18,7 @@ class PyExarl(PythonPackage):
     version('master', branch='master')
     version('develop', branch='develop')
     version('update-spack', branch='update-spack')
+    version('0.2.0', tag='v0.2.0')
     version('0.1.0', tag='v0.1.0')
 
     depends_on('python@3.6:',   type=('build', 'run'))
