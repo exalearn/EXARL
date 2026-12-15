@@ -18,63 +18,37 @@
 #                             for the
 #                   UNITED STATES DEPARTMENT OF ENERGY
 #                    under Contract DE-AC05-76RL01830
-import atexit
 import exarl.utils.candleDriver as cd
-import os
+from pathlib import Path
 import functools
 import time
 
-prof = cd.lookup_params('profile')
-results_dir = cd.lookup_params('output_dir', ".") + '/'
-if not os.path.exists(results_dir + '/Profile'):
-    os.makedirs(results_dir + '/Profile', exist_ok=True)
-
 
 def PROFILE(func):
-    """Invokes line_profiler and memory_profiler
-
-    Parameters
-    ----------
-    func : function
-        function to be profiled
-
-    Returns
-    -------
-    function
-        wrapper profile function
-    """
-    # Line profiler
-    if prof == 'line':
-        import line_profiler
-        profile = line_profiler.LineProfiler()
-
-        @functools.wraps(func)
-        def wrapper_profile(*args, **kwargs):
-            new_func = profile(func)
-            return new_func(*args, **kwargs)
-
-        # Write line profiler output to file
-        def write_profile_to_file():
-            if prof == 'line':
-                with open(results_dir + '/Profile/line_profile.txt', 'w') as file:
-                    profile.print_stats(stream=file)
-        atexit.register(write_profile_to_file)
-
-    # Memory profiler
-    elif prof == 'mem':
-        from memory_profiler import profile
-        file = open(results_dir + '/Profile/mem_profile.txt', 'w')
-
-        @functools.wraps(func)
-        def wrapper_profile(*args, **kwargs):
-            new_func = profile(func, stream=file)
-            return new_func(*args, **kwargs)
-
-    # No profiler
-    else:
-        @functools.wraps(func)
-        def wrapper_profile(*args, **kwargs):
+    """Profile calls using the current CANDLE settings, once MPI is initialized."""
+    @functools.wraps(func)
+    def wrapper_profile(*args, **kwargs):
+        mode = cd.lookup_params('profile')
+        if mode not in ('line', 'mem'):
             return func(*args, **kwargs)
+
+        from mpi4py import MPI
+        comm = MPI.COMM_WORLD
+        suffix = f'_rank{comm.rank}' if comm.size > 1 else ''
+        directory = Path(cd.lookup_params('output_dir', '.')) / 'Profile'
+        directory.mkdir(parents=True, exist_ok=True)
+        # Multiple decorated functions can contribute to the same rank's report.
+        with (directory / f'{mode}_profile{suffix}.txt').open('a') as stream:
+            if mode == 'line':
+                from line_profiler import LineProfiler
+                profiler = LineProfiler()
+                try:
+                    return profiler(func)(*args, **kwargs)
+                finally:
+                    profiler.print_stats(stream=stream)
+
+            from memory_profiler import profile
+            return profile(func, stream=stream)(*args, **kwargs)
 
     return wrapper_profile
 
