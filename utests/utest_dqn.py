@@ -1,3 +1,6 @@
+import random
+import time
+
 import tensorflow as tf
 import sys
 import numpy as np
@@ -254,6 +257,20 @@ class TestClass:
             assert policy in [0, 1]
         except:
             pytest.fail("Bad action()", pytrace=True)
+
+    def test_exploration_within_one_second(self, monkeypatch):
+        agent = erl.ExaLearner(MPI.COMM_WORLD).agent
+        state = agent.env.reset()
+        agent.epsilon = agent.epsilon_min = 1.0
+        monkeypatch.setattr(time, "time", lambda: 12345.0)
+        python_state = random.getstate()
+        numpy_state = np.random.get_state()
+
+        draws = [agent.get_action(state) for _ in range(64)]
+        assert all(policy == 0 for _, policy in draws)
+        assert len({action for action, _ in draws}) > 1
+        assert random.getstate() == python_state
+        np.testing.assert_equal(np.random.get_state(), numpy_state)
 
     # 8: test generate_data() for agent
     # TODO: Need to generalize for a custom agent?

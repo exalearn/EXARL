@@ -19,7 +19,6 @@
 #                   UNITED STATES DEPARTMENT OF ENERGY
 #                    under Contract DE-AC05-76RL01830
 import time
-import os
 import math
 import json
 import csv
@@ -32,7 +31,6 @@ import exarl as erl
 from exarl.base.comm_base import ExaComm
 from tensorflow import keras
 from collections import deque
-from datetime import datetime
 import numpy as np
 from exarl.agents.agent_vault._prioritized_replay import PrioritizedReplayBuffer
 import exarl.utils.candleDriver as cd
@@ -85,6 +83,8 @@ class DQN(erl.ExaAgent):
         # MPI
         self.rank = self.agent_comm.rank
         self.size = self.agent_comm.size
+        seed = cd.lookup_params('rng_seed')
+        self._exploration_rng = random.Random(f'{seed}:{self.rank}' if seed is not None else None)
 
         # Timers
         self.training_time = 0
@@ -258,13 +258,9 @@ class DQN(erl.ExaAgent):
         Returns:
             (list or array): Action to take
         """
-        random.seed(int(time.time()))
-        random_data = os.urandom(4)
-        np.random.seed(int.from_bytes(random_data, byteorder="big"))
-        rdm = np.random.rand()
-        if rdm <= self.epsilon:
+        if self._exploration_rng.random() < self.epsilon:
             self.epsilon_adj()
-            action = random.randrange(self.env.action_space.n)
+            action = self._exploration_rng.randrange(self.env.action_space.n)
             return action, 0
         else:
             np_state = np.array(state).reshape(1, 1, len(state))
